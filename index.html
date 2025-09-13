@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WA iPhone Fake — Dark iOS Style</title>
+<style>
+  :root{
+    --bg:#0b0b0c;
+    --header:#0f0f10;
+    --bubble-other:#2f3336;
+    --bubble-me:#0a84ff;
+    --popup-bg: rgba(30,30,30,0.78);
+    --glass: rgba(255,255,255,0.03);
+    --muted:#9aa0a6;
+  }
+  html,body{height:100%;margin:0;font-family:-apple-system, "SF Pro Text", BlinkMacSystemFont, "Segoe UI", Roboto, Arial; background:var(--bg); color:#fff; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+  /* phone frame */
+  .phone{
+    width:390px; max-width:95vw; height:780px; max-height:95vh;
+    margin:18px auto; border-radius:30px; overflow:hidden; position:relative;
+    background:linear-gradient(180deg,#0a0a0b,#0f0f10); box-shadow:0 20px 60px rgba(0,0,0,0.6);
+    border:1px solid rgba(255,255,255,0.02);
+    display:flex; flex-direction:column;
+  }
+
+  /* header */
+  .topbar{height:68px; display:flex; align-items:center; gap:12px; padding:10px 14px; background:linear-gradient(180deg,var(--header),#131314); border-bottom:1px solid rgba(255,255,255,0.02);}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#dfe6ee,#9aa4b2); display:flex;align-items:center;justify-content:center;color:#222;font-weight:600;}
+  .meta{flex:1;}
+  .meta h1{margin:0;font-size:16px;letter-spacing:0.2px}
+  .meta p{margin:0;font-size:12px;color:var(--muted)}
+  .icons{display:flex;gap:12px;font-size:18px;color:#73b7ff}
+
+  /* chat area */
+  .chat-area{flex:1; position:relative; overflow:auto; padding:12px 14px 20px; background-image:
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><text x="0" y="16" font-size="14" fill="%232f3336">.</text></svg>'), radial-gradient(circle at 10% 10%, rgba(255,255,255,0.02), transparent 10%), linear-gradient(180deg, rgba(0,0,0,0.06), rgba(0,0,0,0.02));}
+  .center-note{display:flex;justify-content:center;margin:10px 0;}
+  .encryption{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    color:#e3d68b; font-size:12px; padding:8px 12px; border-radius:12px; max-width:86%; text-align:center; line-height:1.3;
+    box-shadow:0 3px 10px rgba(0,0,0,0.6);
+  }
+
+  /* messages */
+  .messages{display:flex;flex-direction:column;gap:10px;}
+  .msg-wrap{display:flex;max-width:100%;}
+  .msg{display:inline-block; padding:11px 14px; border-radius:18px; font-size:15px; line-height:1.3; max-width:78%; position:relative; box-shadow: 0 2px 8px rgba(0,0,0,0.4);}
+  .msg .time{display:block;font-size:11px;color:var(--muted); margin-top:8px; text-align:right;}
+  .other { background:var(--bubble-other); color:#f5f5f5; border-bottom-left-radius:6px; }
+  .me { background:linear-gradient(180deg,var(--bubble-me),#0368d6); color:#fff; align-self:flex-end; border-bottom-right-radius:6px; margin-left:auto;}
+  .msg[data-star="true"]::after{ content:"★"; position:absolute; right:-6px; top:-6px; font-size:12px; color:#ffd54a; }
+
+  /* reactions container under message */
+  .reactions{display:inline-flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+  .pill{background:rgba(0,0,0,0.35); padding:4px 8px; border-radius:14px; display:inline-flex; align-items:center; gap:6px; font-size:13px; border:1px solid rgba(255,255,255,0.03);}
+  .pill .count{opacity:0.95;font-size:13px;}
+
+  /* composer */
+  .composer{height:66px; display:flex; align-items:center; gap:10px; padding:8px 12px; background:linear-gradient(180deg,#0e0e0f,#0b0b0c); border-top:1px solid rgba(255,255,255,0.02);}
+  .compose-left{width:36px;height:36px;border-radius:10px; display:flex;align-items:center;justify-content:center;color:#48a6ff;}
+  .input{flex:1; background: #151517; padding:10px 12px; border-radius:22px; border:1px solid rgba(255,255,255,0.03); color:#fff; font-size:15px; outline:none;}
+  .send-btn{width:44px;height:44px;border-radius:12px;background:linear-gradient(180deg,#0a84ff,#0368d6);display:flex;align-items:center;justify-content:center;color:#fff;border:none;font-size:18px;cursor:pointer}
+
+  /* popup + overlay blur */
+  .overlay{position:absolute; inset:0; display:none; z-index:40;}
+  .overlay.active{display:block; backdrop-filter: blur(8px); background: rgba(0,0,0,0.28); transition:opacity .18s;}
+  .popup{position:absolute; z-index:50; display:none; flex-direction:column; align-items:center; gap:10px; transition:transform .16s cubic-bezier(.2,.9,.3,1),opacity .12s;}
+  .popup.show{display:flex; opacity:1; transform:translateY(0) scale(1);}
+  .reactions-bar{display:flex; gap:12px; background:var(--popup-bg); padding:8px 12px; border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,0.6); }
+  .reactions-bar span{font-size:22px; cursor:pointer; user-select:none;}
+  .menu{min-width:220px; background:var(--popup-bg); border-radius:14px; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,0.6); display:flex; flex-direction:column;}
+  .menu .item{padding:12px 14px; color:#fff; display:flex; align-items:center; gap:10px; cursor:pointer; border-top:1px solid rgba(255,255,255,0.02);}
+  .menu .item:first-child{border-top:none;}
+  .menu .item:hover{background:rgba(255,255,255,0.02);}
+  .menu .item.delete{color:#ff6b6b}
+
+  /* reply preview in composer */
+  .reply-preview{background:rgba(255,255,255,0.03); padding:8px 10px; border-left:3px solid rgba(255,255,255,0.06); border-radius:8px; font-size:13px; margin-bottom:6px; color:#ddd;}
+
+  /* AssistiveTouch-like circle */
+  .assist{position:absolute; right:18px; top:120px; width:52px;height:52px;border-radius:50%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.03); display:flex;align-items:center;justify-content:center; color:#bbb; box-shadow:0 6px 20px rgba(0,0,0,0.6); z-index:55;}
+
+  /* small adapt */
+  @media (max-width:420px){
+    .phone{height:92vh}
+    .popup .menu{min-width:200px}
+  }
+</style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="topbar">
+      <div class="avatar" id="avatar">G</div>
+      <div class="meta">
+        <h1 id="contactName">customer</h1>
+        <p id="status">online</p>
+      </div>
+      <div class="icons">📹&nbsp;&nbsp;📞</div>
+    </div>
+
+    <div class="chat-area" id="chatArea" tabindex="0" aria-live="polite">
+      <div class="center-note"><div class="encryption">🔒 Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini, termasuk WhatsApp, yang dapat membaca atau mendengarkannya. Ketuk untuk info selengkapnya.</div></div>
+
+      <div class="messages" id="messages">
+        <div class="msg-wrap">
+          <div class="msg other" data-id="m1">
+            <div class="text">sore kak, buka jasa ss iphone ya?</div>
+            <div class="time">14.56</div>
+            <div class="reactions" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
+        <div id="replyBox" style="display:none"></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="compose-left" title="Ganti pengirim">
+            <select id="role" aria-label="Pengirim" style="background:transparent;border:none;color:#cfd8de;font-size:14px;outline:none;">
+              <option value="me">🔵 Saya</option>
+              <option value="other">⚪ Dia</option>
+            </select>
+          </div>
+          <input id="inputMsg" class="input" placeholder="Ketik pesan..." />
+        </div>
+      </div>
+      <button class="send-btn" id="btnSend" aria-label="Kirim">➤</button>
+    </div>
+
+    <div class="assist" title="AssistiveTouch">⚪</div>
+
+    <!-- overlay blur -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- popup -->
+    <div class="popup" id="popup" role="dialog" aria-hidden="true">
+      <div class="reactions-bar" id="reactionsBar">
+        <span data-r="👍">👍</span>
+        <span data-r="❤️">❤️</span>
+        <span data-r="😂">😂</span>
+        <span data-r="😮">😮</span>
+        <span data-r="😢">😢</span>
+        <span data-r="🙏">🙏</span>
+        <span data-r="+">+</span>
+      </div>
+      <div class="menu" id="menu">
+        <div class="item" id="mi-star">⭐ Beri Bintang</div>
+        <div class="item" id="mi-reply">↩️ Balas</div>
+        <div class="item" id="mi-forward">🔁 Teruskan</div>
+        <div class="item" id="mi-copy">📋 Salin</div>
+        <div class="item" id="mi-report">🚨 Laporkan</div>
+        <div class="item delete" id="mi-delete">🗑️ Hapus</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const messagesEl = document.getElementById('messages');
+  const popup = document.getElementById('popup');
+  const overlay = document.getElementById('overlay');
+  const reactionsBar = document.getElementById('reactionsBar');
+  const inputMsg = document.getElementById('inputMsg');
+  const btnSend = document.getElementById('btnSend');
+  const roleSel = document.getElementById('role');
+  const replyBox = document.getElementById('replyBox');
+  const contactName = document.getElementById('contactName');
+
+  let activeBubble = null;
+  let replyTo = null;
+  const USER = 'you';
+
+  // util: unique id
+  const genId = ()=> 'm'+Date.now()+Math.floor(Math.random()*999);
+
+  // init existing messages dataset
+  document.querySelectorAll('.msg').forEach(m => m.dataset.reacts = '{}');
+
+  // add message function (supports reply preview)
+  function addMessage(text, who='me', time=null){
+    const id = genId();
+    if(!time){
+      const d = new Date(); time = d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+    }
+    const wrap = document.createElement('div'); wrap.className='msg-wrap';
+    const bubble = document.createElement('div'); bubble.className='msg ' + (who==='me' ? 'me':'other');
+    bubble.dataset.id = id;
+    bubble.dataset.reacts = '{}';
+
+    if(replyTo){
+      const rp = document.createElement('div'); rp.className='reply-preview'; rp.textContent = 'Balas: ' + replyTo.querySelector('.text').innerText;
+      bubble.appendChild(rp);
+      replyTo = null;
+      replyBox.style.display='none';
+    }
+
+    const t = document.createElement('div'); t.className='text'; t.textContent = text;
+    const tm = document.createElement('div'); tm.className='time'; tm.textContent = time;
+    const rc = document.createElement('div'); rc.className='reactions'; rc.setAttribute('aria-hidden','true'); rc.style.display='none';
+
+    bubble.appendChild(t); bubble.appendChild(tm); bubble.appendChild(rc);
+    wrap.appendChild(bubble);
+    messagesEl.appendChild(wrap);
+    scrollBottom();
+    attachBubbleHandlers(bubble);
+  }
+
+  // scroll
+  function scrollBottom(){ const chatArea = document.getElementById('chatArea'); chatArea.scrollTop = chatArea.scrollHeight; }
+
+  // send
+  btnSend.addEventListener('click', ()=>{
+    const txt = inputMsg.value.trim(); if(!txt) return;
+    addMessage(txt, roleSel.value);
+    inputMsg.value=''; inputMsg.focus();
+  });
+  inputMsg.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ btnSend.click(); e.preventDefault(); } });
+
+  // attach handlers to bubble (click/long-press)
+  function attachBubbleHandlers(bubble){
+    // click shows popup quickly
+    bubble.addEventListener('click', (ev) => {
+      // prevent from showing popup when clicking on reaction pills
+      if(ev.target.closest('.reaction-pill') || ev.target.closest('.reply-preview')) return;
+      showPopupFor(bubble, ev);
+    });
+
+    // contextmenu for desktop right-click
+    bubble.addEventListener('contextmenu', (ev)=>{
+      ev.preventDefault(); showPopupFor(bubble, ev);
+    });
+
+    // long press (touch)
+    let pressTimer = null;
+    function startPress(e){
+      pressTimer = setTimeout(()=>{ showPopupFor(bubble, e); }, 420);
+    }
+    function cancelPress(){ if(pressTimer) { clearTimeout(pressTimer); pressTimer=null; } }
+
+    bubble.addEventListener('touchstart', startPress);
+    bubble.addEventListener('touchend', cancelPress);
+    bubble.addEventListener('touchmove', cancelPress);
+    bubble.addEventListener('touchcancel', cancelPress);
+    bubble.addEventListener('mouseleave', cancelPress);
+  }
+
+  // initialize existing bubbles
+  document.querySelectorAll('.msg').forEach(b => attachBubbleHandlers(b));
+
+  // show popup positioned near bubble
+  function showPopupFor(bubble, ev){
+    activeBubble = bubble;
+    // position popup center above bubble
+    const rect = bubble.getBoundingClientRect();
+    const phoneRect = document.getElementById('phone').getBoundingClientRect();
+    const popupRect = popup.getBoundingClientRect();
+    let left = rect.left + rect.width/2 - popupRect.width/2;
+    left = Math.max(phoneRect.left + 12, Math.min(left, phoneRect.right - popupRect.width - 12));
+    let top = rect.top - popupRect.height - 10;
+    if(top < phoneRect.top + 50) top = rect.bottom + 8;
+
+    popup.style.left = (left - phoneRect.left) + 'px';
+    popup.style.top = (top - phoneRect.top + document.getElementById('chatArea').scrollTop) + 'px';
+
+    overlay.classList.add('active');
+    popup.classList.add('show');
+    popup.style.display = 'flex';
+    popup.setAttribute('aria-hidden','false');
+  }
+
+  // hide popup
+  function hidePopup(){
+    popup.classList.remove('show');
+    popup.style.display='none';
+    overlay.classList.remove('active');
+    popup.setAttribute('aria-hidden','true');
+    activeBubble = null;
+    // hide overlay after small delay
+  }
+
+  // clicking outside hides
+  overlay.addEventListener('click', hidePopup);
+  document.addEventListener('click', (e)=>{
+    if(!e.target.closest('.msg') && !e.target.closest('.popup') && !e.target.closest('.assist')) hidePopup();
+  });
+
+  // reaction logic
+  function getReacts(b){ try { return JSON.parse(b.dataset.reacts || '{}'); } catch(e){ return {}; } }
+  function saveReacts(b,obj){ b.dataset.reacts = JSON.stringify(obj); renderReacts(b); }
+
+  function renderReacts(b){
+    const rc = b.querySelector('.reactions');
+    rc.innerHTML=''; const reacts = getReacts(b);
+    const keys = Object.keys(reacts);
+    if(!keys.length){ rc.style.display='none'; return; }
+    rc.style.display='inline-flex';
+    keys.forEach(k=>{
+      const pill = document.createElement('div'); pill.className='pill reaction-pill';
+      pill.innerHTML = '<span class="emoji">'+k+'</span><span class="count">'+reacts[k].length+'</span>';
+      // clicking pill toggles user's reaction
+      pill.addEventListener('click', ()=>{ toggleReactionOnPill(b,k); });
+      rc.appendChild(pill);
+    });
+  }
+
+  function toggleReactionOnPill(b,emoji){
+    const reacts = getReacts(b);
+    if(!reacts[emoji]) reacts[emoji]=[];
+    const idx = reacts[emoji].indexOf(USER);
+    if(idx === -1) reacts[emoji].push(USER); else reacts[emoji].splice(idx,1);
+    if(reacts[emoji].length===0) delete reacts[emoji];
+    saveReacts(b,reacts);
+  }
+
+  // reaction bar click
+  reactionsBar.addEventListener('click', (e)=>{
+    const sp = e.target.closest('span[data-r]');
+    const span = e.target.closest('span');
+    let emoji = span?.dataset?.r;
+    if(!emoji){ // if clicked the text node itself, extract text
+      emoji = span?.textContent?.trim();
+    }
+    if(!emoji) return;
+    if(emoji === '+'){
+      const custom = prompt('Masukkan emoji reaksi:');
+      if(custom) applyReaction(activeBubble, custom.trim());
+    } else applyReaction(activeBubble, emoji);
+    hidePopup();
+  });
+
+  function applyReaction(b,emoji){
+    if(!b) return;
+    const reacts = getReacts(b);
+    if(!reacts[emoji]) reacts[emoji]=[];
+    const idx = reacts[emoji].indexOf(USER);
+    if(idx === -1) reacts[emoji].push(USER); else reacts[emoji].splice(idx,1);
+    if(reacts[emoji].length===0) delete reacts[emoji];
+    saveReacts(b,reacts);
+  }
+
+  // menu actions
+  document.getElementById('mi-copy').addEventListener('click', ()=>{
+    if(!activeBubble) return; const txt = activeBubble.querySelector('.text').innerText;
+    navigator.clipboard.writeText(txt).then(()=>{ /* copied */ });
+    hidePopup();
+  });
+  document.getElementById('mi-delete').addEventListener('click', ()=>{
+    if(!activeBubble) return; activeBubble.parentElement.remove(); hidePopup();
+  });
+  document.getElementById('mi-star').addEventListener('click', ()=>{
+    if(!activeBubble) return;
+    const cur = activeBubble.getAttribute('data-star')==='true';
+    activeBubble.setAttribute('data-star', String(!cur));
+    hidePopup();
+  });
+  document.getElementById('mi-forward').addEventListener('click', ()=>{
+    if(!activeBubble) return; alert('Pesan diteruskan 🔁'); hidePopup();
+  });
+  document.getElementById('mi-report').addEventListener('click', ()=>{
+    if(!activeBubble) return; alert('Pesan dilaporkan 🚨'); hidePopup();
+  });
+  document.getElementById('mi-reply').addEventListener('click', ()=>{
+    if(!activeBubble) return;
+    replyTo = activeBubble;
+    replyBox.style.display = 'block';
+    replyBox.innerHTML = '<div class="reply-preview">Balas ke: '+activeBubble.querySelector('.text').innerText+'</div>';
+    inputMsg.focus();
+    hidePopup();
+  });
+
+  // double-click quick react heart (desktop)
+  document.getElementById('messages').addEventListener('dblclick', (e)=>{
+    const b = e.target.closest('.msg'); if(!b) return;
+    applyReaction(b,'❤️');
+  });
+
+  // clicking send with replyTo set will include preview automatically (handled by addMessage)
+  // attach handlers on initial message(s)
+  document.querySelectorAll('.msg').forEach(m => renderReacts(m));
+
+  // allow changing contact name by clicking
+  contactName.addEventListener('click', ()=>{
+    const n = prompt('Ganti nama kontak:', contactName.textContent) || contactName.textContent;
+    contactName.textContent = n;
+    document.getElementById('avatar').textContent = n.trim().charAt(0).toUpperCase() || 'G';
+  });
+
+  // initial scroll
+  setTimeout(scrollBottom,200);
+
+  // accessibility: close popup with Escape
+  document.addEventListener('keydown',(e)=>{ if(e.key === 'Escape') hidePopup(); });
+
+  // ensure popup element measured (force layout)
+  window.addEventListener('resize', ()=>{ if(popup.style.display==='flex') hidePopup(); });
+</script>
+</body>
+</html>
